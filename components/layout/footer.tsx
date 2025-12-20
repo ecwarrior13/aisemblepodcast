@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { IMAGE_ALT, IMAGES } from "@/config/images/images";
 
 export function Footer() {
   return (
@@ -9,8 +10,8 @@ export function Footer() {
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Image
-                src="/images/aisemble_soft_color_transparent.png"
-                alt="AIsemble"
+                src={IMAGES.logo}
+                alt={IMAGE_ALT.logo}
                 width={32}
                 height={32}
                 className="h-8 w-8"

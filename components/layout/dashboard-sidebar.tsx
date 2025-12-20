@@ -29,6 +29,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { IMAGE_ALT, IMAGES } from "@/config/images/images";
 
 interface DashboardSidebarProps {
   user: {
@@ -94,8 +95,8 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
           {!collapsed && (
             <Link href="/dashboard" className="flex items-center gap-2">
               <Image
-                src="/images/aisemble-soft-color-transparent.png"
-                alt="AIsemble"
+                src={IMAGES.logo}
+                alt={IMAGE_ALT.logo}
                 width={32}
                 height={32}
                 className="h-8 w-8"

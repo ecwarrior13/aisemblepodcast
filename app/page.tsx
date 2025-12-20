@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import Image from "next/image";
 import { Brain, TrendingUp, Shield, Zap, BarChart3, Bell } from "lucide-react";
+import { IMAGE_ALT, IMAGES } from "@/config/images/images";
 
 export default function LandingPage() {
   return (
@@ -76,8 +77,8 @@ export default function LandingPage() {
             <div className="relative">
               <div className="absolute inset-0 bg-linear-to-tr from-primary/20 to-accent/20 blur-3xl" />
               <Image
-                src="/images/aisemble_soft_color_transparent.png"
-                alt="AIsemble AI Assistant"
+                src={IMAGES.logo}
+                alt={IMAGE_ALT.logo}
                 width={500}
                 height={500}
                 className="relative mx-auto"

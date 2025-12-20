@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
 import { useState } from "react";
+import { IMAGE_ALT, IMAGES } from "@/config/images/images";
 
 export function Navigation() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -16,8 +17,8 @@ export function Navigation() {
           <div className="flex items-center gap-2">
             <Link href="/" className="flex items-center gap-2">
               <Image
-                src="/images/aisemble_soft_color_transparent.png"
-                alt="AIsemble"
+                src={IMAGES.logo}
+                alt={IMAGE_ALT.logo}
                 width={40}
                 height={40}
                 className="h-10 w-10"
