@@ -19,6 +19,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Mail } from "lucide-react";
+import { AuthLoadingOverlay } from "@/components/layout/auth-loading-overlay";
+import { IMAGE_ALT, IMAGES } from "@/config/images/images";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -26,6 +28,7 @@ export default function LoginPage() {
   const [otpEmail, setOtpEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const router = useRouter();
 
@@ -41,11 +44,11 @@ export default function LoginPage() {
         password,
       });
       if (error) throw error;
+      setIsAuthenticating(true);
       router.push("/dashboard");
       router.refresh();
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
-    } finally {
       setIsLoading(false);
     }
   };
@@ -53,6 +56,7 @@ export default function LoginPage() {
   const handleGoogleLogin = async () => {
     const supabase = createClient();
     setIsLoading(true);
+    setIsAuthenticating(true);
     setError(null);
 
     try {
@@ -68,6 +72,7 @@ export default function LoginPage() {
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
       setIsLoading(false);
+      setIsAuthenticating(false);
     }
   };
 
@@ -97,12 +102,14 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center p-6 md:p-10 bg-linear-to-b from-background to-muted/30">
+      {isAuthenticating && <AuthLoadingOverlay />}
+
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link href="/" className="inline-flex items-center gap-2 mb-4">
             <Image
-              src="/images/aisemble-soft-color-transparent.png"
-              alt="AIsemble"
+              src={IMAGES.logo}
+              alt={IMAGE_ALT.logo}
               width={48}
               height={48}
               className="h-12 w-12"

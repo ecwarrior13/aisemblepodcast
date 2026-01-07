@@ -17,6 +17,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { IMAGE_ALT, IMAGES } from "@/config/images/images";
 
 export default function SignUpPage() {
   const [fullName, setFullName] = useState("");
@@ -90,8 +91,8 @@ export default function SignUpPage() {
         <div className="mb-8 text-center">
           <Link href="/" className="inline-flex items-center gap-2 mb-4">
             <Image
-              src="/images/aisemble-soft-color-transparent.png"
-              alt="AIsemble"
+              src={IMAGES.logo}
+              alt={IMAGE_ALT.logo}
               width={48}
               height={48}
               className="h-12 w-12"

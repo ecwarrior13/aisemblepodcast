@@ -1,12 +1,19 @@
 import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { TrendingUp, DollarSign, PieChart, Activity } from "lucide-react";
+  DashboardHeader,
+  EmptyPortfolioState,
+  PortfolioSelector,
+  PortfolioStatsCards,
+  TopPerformers,
+  LabPortfolioCard,
+  AIInsightsCard,
+  getTopPerformers,
+  type Portfolio,
+  type Holding,
+  type AIInsight,
+  type LabUpdate,
+} from "@/components/dashboard";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -15,151 +22,165 @@ export default async function DashboardPage() {
     data: { user: authUser },
   } = await supabase.auth.getUser();
 
+  if (!authUser) {
+    redirect("/auth/login");
+  }
+
+  // Fetch user profile
   const { data: userData } = await supabase
-    .from("users")
+    .from("profiles")
     .select("*")
-    .eq("id", authUser?.id)
+    .eq("id", authUser.id)
     .single();
 
   const userName =
     userData?.full_name || authUser?.user_metadata?.full_name || "there";
   const firstName = userName.split(" ")[0];
+  const userTier = (userData?.tier || "free") as "free" | "pro" | "premium";
+  const isFollowingLabPortfolio = userData?.following_lab_portfolio ?? true;
+
+  // Fetch portfolios
+  const { data: portfoliosData } = await supabase
+    .from("podcast_portfolios")
+    .select("*")
+    .eq("user_id", authUser.id)
+    .order("is_primary", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  const portfolios = (portfoliosData as Portfolio[]) || [];
+
+  // Get primary portfolio (first one marked as primary, or first created)
+  const primaryPortfolio =
+    portfolios.find((p) => p.is_primary) || portfolios[0];
+
+  // Fetch holdings for primary portfolio
+  let holdings: Holding[] = [];
+  if (primaryPortfolio) {
+    const { data: holdingsData } = await supabase
+      .from("portfolio_holdings")
+      .select("*")
+      .eq("portfolio_id", primaryPortfolio.id)
+      .order("cost_basis", { ascending: false });
+
+    holdings = (holdingsData as Holding[]) || [];
+  }
+
+  // Calculate top performers from real data
+  const topPerformers = getTopPerformers(holdings, 3);
+
+  // Lab Portfolio update (could be fetched from a lab_updates table in the future)
+  const labUpdate: LabUpdate = {
+    episode: "Episode 47",
+    title: "Diversifying Beyond Tech",
+    date: "3 days ago",
+    change: "+2.8%",
+    description:
+      "Michael, Aiden & Lexa discussed portfolio diversification strategies and added two new positions in the healthcare sector. The lab portfolio now holds 12 dividend-paying stocks.",
+  };
+
+  // AI insights generated dynamically based on portfolio analysis
+  const aiInsights = generateAIInsights(primaryPortfolio, holdings.length);
 
   return (
-    <div className="p-8 space-y-8">
-      {/* Welcome Header */}
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">
-          Welcome back, {firstName}!
-        </h1>
-        <p className="text-muted-foreground">
-          Here&apos;s what&apos;s happening with your dividend portfolio today.
-        </p>
-      </div>
+    <div className="p-4 sm:p-8 space-y-6 sm:space-y-8">
+      <DashboardHeader
+        firstName={firstName}
+        tier={userTier}
+        portfolioCount={portfolios.length}
+      />
 
-      {/* Stats Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium">Total Value</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">$0.00</div>
-            <p className="text-xs text-muted-foreground">
-              No portfolio data yet
-            </p>
-          </CardContent>
-        </Card>
+      {!primaryPortfolio && <EmptyPortfolioState />}
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium">
-              Annual Dividend
-            </CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">$0.00</div>
-            <p className="text-xs text-muted-foreground">
-              Estimated yearly income
-            </p>
-          </CardContent>
-        </Card>
+      {primaryPortfolio && (
+        <div className="space-y-6">
+          <PortfolioSelector
+            portfolio={primaryPortfolio}
+            totalPortfolios={portfolios.length}
+          />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium">
-              Dividend Yield
-            </CardTitle>
-            <PieChart className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0.00%</div>
-            <p className="text-xs text-muted-foreground">Portfolio average</p>
-          </CardContent>
-        </Card>
+          <PortfolioStatsCards portfolio={primaryPortfolio} />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium">Holdings</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground">Total positions</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Getting Started */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Getting Started</CardTitle>
-          <CardDescription>
-            Follow these steps to start building your dividend portfolio
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-start gap-4">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                1
-              </div>
-              <div>
-                <h3 className="font-semibold">Connect Your Portfolio</h3>
-                <p className="text-sm text-muted-foreground">
-                  Link your brokerage account or manually add your holdings to
-                  get started.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-4">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                2
-              </div>
-              <div>
-                <h3 className="font-semibold">Set Your Goals</h3>
-                <p className="text-sm text-muted-foreground">
-                  Define your income targets and risk preferences for
-                  personalized AI recommendations.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-4">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                3
-              </div>
-              <div>
-                <h3 className="font-semibold">Start Tracking</h3>
-                <p className="text-sm text-muted-foreground">
-                  Monitor your dividends, get AI insights, and watch your
-                  passive income grow.
-                </p>
-              </div>
-            </div>
+          <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
+            <TopPerformers
+              performers={topPerformers}
+              portfolioId={primaryPortfolio.id}
+            />
+            <AIInsightsCard insights={aiInsights} />
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Recent Activity Placeholder */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
-          <CardDescription>
-            Your latest dividend payments and portfolio changes
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Activity className="h-12 w-12 text-muted-foreground/50 mb-4" />
-            <p className="text-sm text-muted-foreground">No activity yet</p>
-            <p className="text-xs text-muted-foreground">
-              Your dividend payments and portfolio updates will appear here
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+          {isFollowingLabPortfolio && <LabPortfolioCard update={labUpdate} />}
+        </div>
+      )}
     </div>
   );
+}
+
+// Generate AI insights based on portfolio data
+function generateAIInsights(
+  portfolio: Portfolio | undefined,
+  holdingsCount: number
+): AIInsight[] {
+  if (!portfolio) {
+    return [
+      {
+        author: "Lexa",
+        color: "orange",
+        text: "Welcome! Create your first portfolio to start receiving personalized dividend insights.",
+      },
+    ];
+  }
+
+  const insights: AIInsight[] = [];
+  const annualIncome = portfolio.annual_dividend_income || 0;
+  const monthlyIncome = annualIncome / 12;
+
+  // Diversification insight
+  if (holdingsCount < 5) {
+    insights.push({
+      author: "Aiden",
+      color: "cyan",
+      text: `Your portfolio has ${holdingsCount} position${
+        holdingsCount !== 1 ? "s" : ""
+      }. Consider adding ${
+        5 - holdingsCount
+      } more stocks for better diversification across different sectors.`,
+    });
+  } else {
+    insights.push({
+      author: "Aiden",
+      color: "cyan",
+      text: `Great diversification! Your ${holdingsCount} positions provide good sector coverage. Keep monitoring for any concentration risks.`,
+    });
+  }
+
+  // Income insight
+  if (annualIncome > 0) {
+    insights.push({
+      author: "Lexa",
+      color: "orange",
+      text: `You're earning ${formatCurrencySimple(
+        annualIncome
+      )}/year (${formatCurrencySimple(
+        monthlyIncome
+      )}/month) in dividends. Consistent monthly contributions can accelerate your income growth.`,
+    });
+  } else {
+    insights.push({
+      author: "Lexa",
+      color: "orange",
+      text: "Start adding dividend-paying stocks to begin building your passive income stream. Focus on companies with consistent dividend history.",
+    });
+  }
+
+  return insights;
+}
+
+// Simple currency formatter for inline use
+function formatCurrencySimple(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value);
 }
